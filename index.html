@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P-drop Calculator</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: #f0f2f5;
+  color: #333;
+  min-height: 100vh;
+}
+
+.header {
+  background: linear-gradient(135deg, #1a73e8, #0d47a1);
+  color: #fff;
+  padding: 16px 20px;
+  text-align: center;
+}
+.header h1 { font-size: 20px; font-weight: 600; }
+.header p { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+
+.container {
+  max-width: 800px;
+  margin: 16px auto;
+  padding: 0 12px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a73e8;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #e8eaed;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 500px) {
+  .form-grid { grid-template-columns: 1fr; }
+}
+
+.form-group { display: flex; flex-direction: column; }
+.form-group.full { grid-column: 1 / -1; }
+
+label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #5f6368;
+  margin-bottom: 4px;
+}
+label .unit { font-weight: 400; color: #9aa0a6; }
+
+input, select {
+  padding: 10px 12px;
+  border: 1.5px solid #dadce0;
+  border-radius: 8px;
+  font-size: 15px;
+  color: #202124;
+  background: #fff;
+  transition: border-color 0.2s;
+  width: 100%;
+  -webkit-appearance: none;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 2px rgba(26,115,232,0.15);
+}
+input:read-only {
+  background: #f1f3f4;
+  color: #5f6368;
+  cursor: default;
+}
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235f6368' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+.output-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 500px) {
+  .output-grid { grid-template-columns: 1fr; }
+}
+
+.output-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 3px solid #1a73e8;
+}
+.output-label {
+  font-size: 13px;
+  color: #5f6368;
+}
+.output-value {
+  font-size: 16px;
+  font-weight: 600;
+  color: #202124;
+  font-variant-numeric: tabular-nums;
+}
+.output-value .unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: #9aa0a6;
+  margin-left: 4px;
+}
+
+.calc-btn {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #1a73e8, #0d47a1);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  margin-top: 8px;
+}
+.calc-btn:active { opacity: 0.85; }
+
+.footer {
+  text-align: center;
+  padding: 16px;
+  font-size: 11px;
+  color: #9aa0a6;
+}
+
+.version {
+  position: fixed;
+  bottom: 12px;
+  right: 16px;
+  font-size: 11px;
+  color: #9aa0a6;
+  background: rgba(255,255,255,0.85);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>P-drop Calculator</h1>
+  <p>Piping Pressure Drop Calculation for Gas Delivery</p>
+</div>
+
+<div class="container">
+  <!-- 輸入區 -->
+  <div class="card">
+    <div class="card-title">Input Parameters</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Gas <span class="unit">(氣體)</span></label>
+        <select id="inGas" onchange="calculate()"></select>
+      </div>
+      <div class="form-group">
+        <label>Temp <span class="unit">(溫度 ℃)</span></label>
+        <input type="text" id="inTemp" value="23" readonly>
+      </div>
+      <div class="form-group">
+        <label>Press <span class="unit">(壓力 Kg/cm²G)</span></label>
+        <input type="number" id="inPress" value="5" step="0.1" min="0" oninput="calculate()">
+      </div>
+      <div class="form-group">
+        <label>Flow <span class="unit">(流量 m³/h)</span></label>
+        <input type="number" id="inFlow" value="0.60" step="0.01" min="0" oninput="calculate()">
+      </div>
+      <div class="form-group">
+        <label>Length <span class="unit">(管長 m)</span></label>
+        <input type="number" id="inLength" value="350" step="1" min="0" oninput="calculate()">
+      </div>
+      <div class="form-group">
+        <label>P-Type <span class="unit">(管道類型)</span></label>
+        <select id="inPType" onchange="calculate()">
+          <option value="1">1 - 5S</option>
+          <option value="2">2 - 10S</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>P-Size <span class="unit">(管道尺寸編號)</span></label>
+        <select id="inPSize" onchange="calculate()"></select>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">Calculate</button>
+  </div>
+
+  <!-- 輸出區 -->
+  <div class="card">
+    <div class="card-title">Output Results</div>
+    <div class="output-grid">
+      <div class="output-item">
+        <span class="output-label">Re (雷諾數)</span>
+        <span class="output-value" id="outRe">-</span>
+      </div>
+      <div class="output-item">
+        <span class="output-label">G (質量流速)</span>
+        <span class="output-value" id="outG">-<span class="unit"> kg/m²·hr</span></span>
+      </div>
+      <div class="output-item">
+        <span class="output-label">D (密度)</span>
+        <span class="output-value" id="outD">-<span class="unit"> kg/m³</span></span>
+      </div>
+      <div class="output-item">
+        <span class="output-label">η (黏度)</span>
+        <span class="output-value" id="outEta">-<span class="unit"> kg/m·hr</span></span>
+      </div>
+
+      <div class="output-item">
+        <span class="output-label">Velocity (流速)</span>
+        <span class="output-value" id="outVel">-<span class="unit"> m/s</span></span>
+      </div>
+      <div class="output-item">
+        <span class="output-label">Pressure Drop (壓降)</span>
+        <span class="output-value" id="outPD">-<span class="unit"> Kg/cm²</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">AIR LIQUIDE Internal Use Only.</div>
+
+<div class="version">v0.0.4</div>
+
+<script>
+// ============================================================
+// 管道尺寸資料 (Pipe Sheet)
+// ============================================================
+const PIPES = [
+  // { id, sizeLabel, outer, thick5S, thick10S, inner5S, inner10S }
+  { id:1,  size:"1/8\"",  outer:3.18,  t5s:0.72,  t10s:null,  i5s:1.74,  i10s:null },
+  { id:2,  size:"1/4\"",  outer:6.35,  t5s:1,     t10s:null,  i5s:4.35,  i10s:null },
+  { id:3,  size:"3/8\"",  outer:9.53,  t5s:1,     t10s:null,  i5s:7.53,  i10s:null },
+  { id:4,  size:"1/2\"",  outer:12.7,  t5s:1,     t10s:1.24,  i5s:10.7,  i10s:10.22 },
+  { id:5,  size:"5/8\"",  outer:15.88, t5s:1.24,  t10s:1.65,  i5s:13.4,  i10s:12.58 },
+  { id:6,  size:"3/4\"",  outer:19.05, t5s:1.24,  t10s:1.65,  i5s:16.57, i10s:15.75 },
+  { id:7,  size:"1\"",    outer:25.4,  t5s:1.24,  t10s:1.65,  i5s:22.92, i10s:22.1 },
+  { id:8,  size:"1.5\"",  outer:38.1,  t5s:null,  t10s:1.65,  i5s:38.1,  i10s:34.8 },
+  { id:9,  size:"2\"",    outer:50.8,  t5s:null,  t10s:1.65,  i5s:50.8,  i10s:47.5 },
+  { id:10, size:"3\"",    outer:76.2,  t5s:null,  t10s:1.65,  i5s:76.2,  i10s:72.9 },
+  { id:11, size:"4\"",    outer:101.6, t5s:null,  t10s:2.11,  i5s:101.6, i10s:97.38 },
+  { id:12, size:"6\"",    outer:152.4, t5s:2.77,  t10s:3.05,  i5s:146.86,i10s:146.3 },
+  { id:13, size:"8\"",    outer:203.2, t5s:2.77,  t10s:3.05,  i5s:197.66,i10s:197.1 },
+  { id:14, size:"10\"",   outer:254,   t5s:3.4,   t10s:4,     i5s:247.2, i10s:246 },
+  { id:15, size:"12\"",   outer:304.8, t5s:4,     t10s:4.5,   i5s:296.8, i10s:295.8 },
+  { id:16, size:"10A",    outer:17.3,  t5s:1.2,   t10s:2.1,   i5s:14.9,  i10s:13.1 },
+  { id:17, size:"15A",    outer:21.7,  t5s:1.65,  t10s:2.1,   i5s:18.4,  i10s:17.5 },
+  { id:18, size:"20A",    outer:27.2,  t5s:1.65,  t10s:2.1,   i5s:23.9,  i10s:23 },
+  { id:19, size:"25A",    outer:34,    t5s:1.65,  t10s:2.8,   i5s:30.7,  i10s:28.4 },
+  { id:20, size:"32A",    outer:42.7,  t5s:1.65,  t10s:2.8,   i5s:39.4,  i10s:37.1 },
+  { id:21, size:"40A",    outer:48.6,  t5s:1.65,  t10s:2.8,   i5s:45.3,  i10s:43 },
+  { id:22, size:"50A",    outer:60.5,  t5s:1.65,  t10s:2.8,   i5s:57.2,  i10s:54.9 },
+  { id:23, size:"65A",    outer:76.3,  t5s:2.1,   t10s:3,     i5s:72.1,  i10s:70.3 },
+  { id:24, size:"80A",    outer:89.1,  t5s:2.1,   t10s:3,     i5s:84.9,  i10s:83.1 },
+  { id:25, size:"100A",   outer:114.3, t5s:2.1,   t10s:3,     i5s:110.1, i10s:108.3 },
+  { id:26, size:"125A",   outer:139.8, t5s:2.8,   t10s:3.4,   i5s:134.2, i10s:133 },
+  { id:27, size:"150A",   outer:165.2, t5s:2.8,   t10s:3.4,   i5s:159.6, i10s:158.4 },
+  { id:28, size:"200A",   outer:216.3, t5s:2.8,   t10s:4,     i5s:210.7, i10s:208.3 },
+  { id:29, size:"250A",   outer:267.4, t5s:3.4,   t10s:4,     i5s:260.6, i10s:259.4 },
+  { id:30, size:"300A",   outer:318.5, t5s:4,     t10s:4.5,   i5s:310.5, i10s:309.5 },
+];
+
+// ============================================================
+// 氣體資料 (Sheet2 氣體表)
+// 格式: { name, d, eta }
+// Re (雷諾數), G (質量流速) 不是查表固定值，而是依流量/管徑動態計算
+// D (密度), η (黏度) 為氣體固有物理性質 (固定值)
+// ============================================================
+const GASES = [
+  { name:"Air", d:1.28617, eta:0.064742 },
+  { name:"Ar", d:1.783393, eta:0.080384 },
+  { name:"AsH3", d:3.479688, eta:0.057022 },
+  { name:"B2H6", d:1.23526786, eta:0.02839236 },
+  { name:"BCl3", d:5.23075893, eta:0.04247086 },
+  { name:"BF3", d:3.02705357, eta:0.06079684 },
+  { name:"C2F6", d:6.16125, eta:0.052837 },
+  { name:"C2H2", d:1.16241071, eta:0.03652911 },
+  { name:"C2H4", d:1.25241071, eta:0.03630795 },
+  { name:"C2HF5", d:5.358125, eta:0.05029553 },
+  { name:"C3F8", d:8.39375, eta:0.04771947 },
+  { name:"C3H6", d:1.87861607, eta:0.03191091 },
+  { name:"C3H8", d:2.00714286, eta:0.02955036 },
+  { name:"C4F6", d:7.23357143, eta:0.04232647 },
+  { name:"C4F8", d:8.92991071, eta:0.04232647 },
+  { name:"C4H10", d:2.59477679, eta:0.02679725 },
+  { name:"C5F8", d:9.46602679, eta:0.04232647 },
+  { name:"CF4", d:3.92879464, eta:0.0618032 },
+  { name:"CH2F2", d:2.3225, eta:0.05044119 },
+  { name:"CH3F", d:1.51933036, eta:0.0462157 },
+  { name:"CH4", d:0.71620536, eta:0.03963286 },
+  { name:"CHF3", d:3.125625, eta:0.05138347 },
+  { name:"Cl2", d:3.16544643, eta:0.04794222 },
+  { name:"ClF3", d:4.12714286, eta:0.05217166 },
+  { name:"CO", d:1.25044643, eta:0.06121799 },
+  { name:"CO2", d:1.96473214, eta:0.05386658 },
+  { name:"D2", d:0.17986607, eta:0.04510881 },
+  { name:"DCS", d:4.509375, eta:0.04010191 },
+  { name:"F2", d:1.69629464, eta:0.08294421 },
+  { name:"GeH4", d:3.42151786, eta:0.05683552 },
+  { name:"H2", d:0.08999554, eta:0.03155943 },
+  { name:"H2S", d:1.52138393, eta:0.04505281 },
+  { name:"H2Se", d:3.61026786, eta:0.05846808 },
+  { name:"HBr", d:3.61214286, eta:0.06465336 },
+  { name:"HCl", d:1.62767857, eta:0.05238361 },
+  { name:"He", d:0.1786875, eta:0.07118832 },
+  { name:"HF", d:0.893125, eta:0.04114874 },
+  { name:"HI", d:5.71035714, eta:0.06794846 },
+  { name:"Kr", d:3.74107143, eta:0.09062083 },
+  { name:"N2", d:1.25058036, eta:0.06286032 },
+  { name:"N2O", d:1.96486607, eta:0.05243338 },
+  { name:"Ne", d:0.90089286, eta:0.11230706 },
+  { name:"NF3", d:3.16973214, eta:0.06863106 },
+  { name:"NH3", d:0.7603125, eta:0.03615156 },
+  { name:"NO", d:1.33955357, eta:0.06770813 },
+  { name:"NO2", d:2.05379464, eta:0.04647209 },
+  { name:"O2", d:1.42852679, eta:0.07226988 },
+  { name:"PH3", d:1.51776786, eta:0.04313392 },
+  { name:"SF6", d:6.52053571, eta:0.05375169 },
+  { name:"Si2Cl6", d:12.0038839, eta:0.02921517 },
+  { name:"Si2H6", d:2.77763393, eta:0.03424824 },
+  { name:"SiCl4", d:7.58482143, eta:0.03646592 },
+  { name:"SiF4", d:4.64638393, eta:0.05482716 },
+  { name:"SiH(CH3)3", d:3.31241071, eta:0.02789806 },
+  { name:"SiH2Cl2", d:4.509375, eta:0.04010191 },
+  { name:"SiH2F2", d:3.04008929, eta:0.04990616 },
+  { name:"SiH3(CH3)", d:2.23741071, eta:0.03216774 },
+  { name:"SiH4", d:1.43379464, eta:0.04149887 },
+  { name:"SiHCl3", d:6.04696429, eta:0.04112493 },
+  { name:"SO2", d:2.86004464, eta:0.04611318 },
+  { name:"WF6", d:13.2959821, eta:0.06509113 },
+  { name:"Xe", d:5.86116071, eta:0.08179654 },
+  // 混合氣體
+  { name:"1%AsH3/H2", d:0.12389246, eta:0.03181406 },
+  { name:"Ar/Xe/Ne", d:0.95932054, eta:0.11168272 },
+  { name:"1%Ar/20%O2/Ne", d:1.01524464, eta:0.10398039 },
+  { name:"1%B2H6/H2", d:0.10144826, eta:0.03152776 },
+  { name:"5%B2H6/H2", d:0.14725915, eta:0.03140108 },
+  { name:"5%B2H6/He", d:0.23151652, eta:0.06904852 },
+  { name:"5%B2H6/N2", d:1.24981473, eta:0.06113693 },
+  { name:"30%BF3/H2", d:0.97111295, eta:0.04033065 },
+  { name:"7%C2H4/He", d:0.25384813, eta:0.0687467 },
+  { name:"4%CH4/Ar", d:1.74070536, eta:0.07875417 },
+  { name:"10%CH4/Ar", d:1.67667411, eta:0.07630909 },
+  { name:"F2/Ar/Ne", d:0.91767188, eta:0.1116942 },
+  { name:"F2/Kr/Ne", d:0.93724866, eta:0.11179657 },
+  { name:"5%F2/He", d:0.25456786, eta:0.07177612 },
+  { name:"20%F2/N2", d:1.33972321, eta:0.0668771 },
+  { name:"1%GeH4/H2", d:0.12331076, eta:0.03181219 },
+  { name:"10%GeH4/H2", d:0.42314777, eta:0.03408704 },
+  { name:"20%GeH4/H2", d:0.7563, eta:0.03661465 },
+  { name:"20%GeH4/N2", d:1.68476786, eta:0.06165536 },
+  { name:"50%GeH4/He", d:1.80010268, eta:0.06401192 },
+  { name:"3%H2/N2", d:1.21576281, eta:0.0619213 },
+  { name:"4%H2/N2", d:1.20415696, eta:0.06160829 },
+  { name:"5%H2/N2", d:1.19255112, eta:0.06129528 },
+  { name:"5%H2/He", d:0.1742529, eta:0.06920688 },
+  { name:"10%H2/N2", d:1.13452188, eta:0.05973024 },
+  { name:"10%H2/Ar", d:1.61405313, eta:0.07550175 },
+  { name:"5%He/N2", d:1.19698571, eta:0.06327672 },
+  { name:"1%Kr/Ne", d:0.92929464, eta:0.11209019 },
+  { name:"1%O2/Ar", d:1.7798442, eta:0.08030308 },
+  { name:"15%O2/Ar", d:1.73016295, eta:0.07916708 },
+  { name:"20%O2/He", d:0.42865536, eta:0.07140463 },
+  { name:"20%O2/N2", d:1.28616964, eta:0.06474224 },
+  { name:"30%O2/He", d:0.55363929, eta:0.07151279 },
+  { name:"1%PH3/Ar", d:1.78073661, eta:0.08001172 },
+  { name:"1%PH3/H2", d:0.10427326, eta:0.03167517 },
+  { name:"1%PH3/He", d:0.1920783, eta:0.07090778 },
+  { name:"2%PH3/H2", d:0.11855098, eta:0.03179092 },
+  { name:"5%PH3/N2", d:1.26393973, eta:0.061874 },
+  { name:"10%PH3/N2", d:1.27729911, eta:0.06088768 },
+  { name:"15%PH3/H2", d:0.30416138, eta:0.0332956 },
+  { name:"20%PH3/SiH4", d:1.45058929, eta:0.04182588 },
+  { name:"50%PH3/SiH4", d:1.47578125, eta:0.0423164 },
+  { name:"2%SiH4/N2", d:1.25424464, eta:0.0624331 },
+];
+
+// ============================================================
+// 初始化下拉式選單
+// ============================================================
+function initSelects() {
+  // 管道尺寸
+  const pSize = document.getElementById('inPSize');
+  PIPES.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = `${p.id} - ${p.size} (OD:${p.outer}mm)`;
+    pSize.appendChild(opt);
+  });
+  // 預設選 id=4 (1/2")
+  pSize.value = '4';
+
+  // 氣體 (預設 NF3，對應 Excel D7=44)
+  const gas = document.getElementById('inGas');
+  GASES.forEach((g, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = g.name;
+    gas.appendChild(opt);
+  });
+  gas.value = String(GASES.findIndex(x => x.name === 'NF3'));
+}
+
+// ============================================================
+// 核心計算 - 嚴格按照 Excel 公式
+// ============================================================
+function calculate() {
+  const gasIdx = parseInt(document.getElementById('inGas').value);
+  const temp = 23; // 固定 23℃
+  const press = parseFloat(document.getElementById('inPress').value);
+  const flow = parseFloat(document.getElementById('inFlow').value);
+  const length = parseFloat(document.getElementById('inLength').value);
+  const pType = parseInt(document.getElementById('inPType').value);
+  const pSizeId = parseInt(document.getElementById('inPSize').value);
+
+  const gas = GASES[gasIdx];
+  const pipe = PIPES.find(p => p.id === pSizeId);
+
+  if (!pipe || isNaN(press) || isNaN(flow) || isNaN(length)) {
+    ['outRe','outG','outD','outEta','outVel','outPD'].forEach(id => {
+      document.getElementById(id).innerHTML = '-';
+    });
+    return;
+  }
+
+  // 查找管道內徑 (E13 in Excel)
+  // =IF(E12=Pipe!F6, LOOKUP(D13,Pipe!A8:A37,Pipe!F8:F37), LOOKUP(D13,Pipe!A8:A37,Pipe!G8:G37))
+  // E12=1 → 5S (col F), E12=2 → 10S (col G)
+  let innerDiameter, thickness;
+  if (pType === 1) {
+    innerDiameter = pipe.i5s;
+    thickness = pipe.t5s;
+  } else {
+    innerDiameter = pipe.i10s;
+    thickness = pipe.t10s;
+  }
+
+  if (innerDiameter === null) {
+    ['outRe','outG','outD','outEta','outVel','outPD'].forEach(id => {
+      document.getElementById(id).innerHTML = '-';
+    });
+    return;
+  }
+
+
+
+  // D7: 氣體編號 → gas (用於查表)
+  // H7: Re = LOOKUP(D7, C18:C124, E18:E124)
+  // E18 公式: =$E$13/1000*F18/H18 → Re = (E13/1000) * G / η
+  // Re 根據當前管道內徑動態計算
+
+  // H8: G = LOOKUP(D7, C18:C124, F18:F124)
+  // G 在 Excel 中: = $D$10 * G_row / (0.785 * ($E$13/1000) * ($E$13/1000))
+  // 這是動態值，基於當前流量和管道尺寸
+  // G = flow * D_gas / (0.785 * (innerDiameter/1000)^2)
+  const D_gas = gas.d;
+  const G = flow * D_gas / (0.785 * Math.pow(innerDiameter / 1000, 2));
+
+  // H9: D (密度) = LOOKUP(D7, C18:C124, G18:G124)
+  const D_out = D_gas;
+
+  // H10: η (黏度) = LOOKUP(D7, C18:C124, H18:H124)
+  const eta = gas.eta;
+
+  // H7: Re = (E13/1000) * G / η（動態計算）
+  const Re = (innerDiameter / 1000) * G / eta;
+
+  // H11: Velocity = D10 * 353.8 / ((D9 + 1.033) * E13 * E13)
+  // 注意: Excel 中 E13 是內徑(mm)，但公式中沒有 /1000
+  // 實際: velocity = flow * 353.8 / ((press + 1.033) * innerDiameter^2 / 1e6)
+  // 但 Excel 公式寫的是: D10*353.8/((D9+1.033)*E13*E13)
+  // 這意味著 E13 在公式中被視為 mm 但沒有轉換
+  // 讓我們嚴格按照 Excel:
+  const velocity = flow * 353.8 / ((press + 1.033) * innerDiameter * innerDiameter);
+  // 但這樣算出來單位不對... 讓我重新檢查
+  // Excel: =D10*353.8/((D9+1.033)*E13*E13)
+  // D10=0.6 (m3/h), D9=5 (kg/cm2G), E13=10.7 (mm)
+  // = 0.6 * 353.8 / ((5+1.033) * 10.7 * 10.7) = 212.28 / 692.16 = 0.3067
+  // Excel 顯示 0.31 m/sec ✓
+  // 所以公式直接用 mm，不需要轉換
+  // 實際上 353.8 已經包含了單位轉換
+
+  // H12: Pressure drop - 嚴格按 Excel 公式
+  // Excel: =(D9+1.033)-SQRT((D9+1.033)^2-(3.25354E-12*(0.0014+0.125*H7^-0.32)*H8^2*(273+D8)*D11/(H9*E13/1000*273)))
+  // 注意: 分母中 H9 是 D(氣體密度)，不是 η(黏度)！
+  const P_abs = press + 1.033;
+  const frictionTerm = 0.0014 + 0.125 * Math.pow(Re, -0.32);
+  const numerator = 3.25354e-12 * frictionTerm * Math.pow(G, 2) * (273 + temp) * length;
+  const denominator = D_out * (innerDiameter / 1000) * 273;
+  const pressDrop = P_abs - Math.sqrt(Math.pow(P_abs, 2) - numerator / denominator);
+
+  // 顯示結果
+  document.getElementById('outRe').textContent = Re !== null ? Math.round(Re).toLocaleString() : 'N/A';
+  document.getElementById('outG').innerHTML = formatNum(G) + '<span class="unit"> kg/m²·hr</span>';
+  document.getElementById('outD').innerHTML = formatNum(D_out, 4) + '<span class="unit"> kg/m³</span>';
+  document.getElementById('outEta').innerHTML = formatNum(eta, 3) + '<span class="unit"> kg/m·hr</span>';
+  document.getElementById('outVel').innerHTML = formatNum(velocity, 2) + '<span class="unit"> m/s</span>';
+  document.getElementById('outPD').innerHTML = formatNum(pressDrop, 2) + '<span class="unit"> Kg/cm²</span>';
+}
+
+function formatNum(val, decimals) {
+  if (val === null || val === undefined || isNaN(val)) return '-';
+  if (decimals === undefined) {
+    if (Math.abs(val) >= 1000) return Math.round(val).toLocaleString();
+    if (Math.abs(val) >= 100) return val.toFixed(1);
+    return val.toFixed(2);
+  }
+  return val.toFixed(decimals);
+}
+
+// ============================================================
+// 頁面載入
+// ============================================================
+initSelects();
+calculate();
+</script>
+</body>
+</html>
