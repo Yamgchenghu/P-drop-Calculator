@@ -15,9 +15,33 @@ body {
 }
 
 .header {
-  background: linear-gradient(135deg, #1a73e8, #0d47a1);
+  background: linear-gradient(135deg, rgba(26,115,232,0.85), rgba(13,71,161,0.85));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   color: #fff;
-  padding: 16px 20px;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.header-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: contain;
+  filter: brightness(1.1);
+}
+.header-text {
+  flex: 1;
   text-align: center;
 }
 .header h1 { font-size: 20px; font-weight: 600; }
@@ -166,8 +190,13 @@ select {
 <body>
 
 <div class="header">
-  <h1>P-drop Calculator</h1>
-  <p>Piping Pressure Drop Calculation for Gas Delivery</p>
+  <div class="header-left">
+    <img class="header-logo" src="771920760606383300.png" alt="KLseal Logo">
+  </div>
+  <div class="header-text">
+    <h1>P-drop Calculator</h1>
+    <p>Piping Pressure Drop Calculation for Gas Delivery</p>
+  </div>
 </div>
 
 <div class="container">
@@ -246,7 +275,7 @@ select {
 
 <div class="footer">AIR LIQUIDE Internal Use Only.</div>
 
-<div class="version">v0.0.4</div>
+<div class="version">v0.0.5</div>
 
 <script>
 // ============================================================
